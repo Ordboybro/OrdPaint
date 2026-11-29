@@ -168,7 +168,8 @@ def _install_menu_structure(window) -> None:
     desired = ["Файл", "Правка", "Вид", "Изображение", "Слой", "Справка"]
     menus = {menu.title(): menu for menu in bar.findChildren(QMenu)}
     for title in desired:
-        menus.setdefault(title, bar.addMenu(title))
+        if title not in menus:
+            menus[title] = bar.addMenu(title)
     tools_menu = menus.get("Инструменты")
     if tools_menu is not None:
         bar.removeAction(tools_menu.menuAction())
