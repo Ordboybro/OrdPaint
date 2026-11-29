@@ -175,20 +175,27 @@ def _install_top_toolbar(window) -> None:
 def _install_menu_structure(window) -> None:
     bar = window.menuBar()
     desired = ["Файл", "Правка", "Вид", "Изображение", "Слой", "Справка"]
-    menus = {menu.title(): menu for menu in bar.findChildren(QMenu)}
+    # Use only visible top-level menu actions. Recursive QObject lookup also
+    # returns nested menus and does not describe the menu bar's actual order.
+    menus = {
+        action.text(): action.menu()
+        for action in bar.actions()
+        if action.menu() is not None
+    }
     for title in desired:
         if title not in menus:
             menus[title] = bar.addMenu(title)
-    tools_menu = menus.get("Инструменты")
-    if tools_menu is not None:
-        bar.removeAction(tools_menu.menuAction())
-    transform_menu = menus.get("Трансформация")
-    image_menu = menus.get("Изображение")
-    if transform_menu is not None and image_menu is not None:
-        for action in list(transform_menu.actions()):
-            if action not in image_menu.actions():
-                image_menu.addAction(action)
-        bar.removeAction(transform_menu.menuAction())
+    for action in list(bar.actions()):
+        if action.text() == "Инструменты":
+            bar.removeAction(action)
+        elif action.text() == "Трансформация":
+            transform_menu = action.menu()
+            image_menu = menus["Изображение"]
+            if transform_menu is not None:
+                for item in list(transform_menu.actions()):
+                    if item not in image_menu.actions():
+                        image_menu.addAction(item)
+            bar.removeAction(action)
     view = menus.get("Вид")
     if view is not None and view.findChild(QMenu, "panelsMenu") is None:
         panels = view.addMenu("Панели")
@@ -203,11 +210,10 @@ def _install_menu_structure(window) -> None:
                 action.setCheckable(True)
                 action.setChecked(dock.isVisible())
                 action.toggled.connect(dock.setVisible)
-    for title in reversed(desired):
-        action = next((a for a in bar.actions() if a.text() == title), None)
-        if action is not None:
-            bar.removeAction(action)
-            bar.insertAction(bar.actions()[0] if bar.actions() else None, action)
+    # The base window creates the five primary menus in the desired order;
+    # Help is appended above. Avoid removing/reinserting live menu actions,
+    # which can duplicate entries with PySide6/Qt.
+
 
 
 def install(window) -> None:
