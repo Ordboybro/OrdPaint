@@ -83,12 +83,16 @@ def _install_document_bar(window) -> None:
         tabs.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         bar.addWidget(tabs)
         window._ordpaint_document_tabs = tabs
+        tabs.addTab(window.windowTitle().removeprefix("OrdPaint — "))
+        window.windowTitleChanged.connect(
+            lambda title: tabs.setTabText(0, title.removeprefix("OrdPaint — "))
+        )
 
     plus = getattr(window, "_ordpaint_new_tab_action", None)
     if plus is None:
         plus = QAction("+", window)
         plus.setToolTip("Новый документ")
-        plus.triggered.connect(lambda: window._new_document())
+        plus.triggered.connect(window.new_action.trigger)
         bar.addAction(plus)
         window._ordpaint_new_tab_action = plus
 
@@ -96,7 +100,7 @@ def _install_document_bar(window) -> None:
     if fit is None:
         fit = QAction(window.style().standardIcon(QStyle.StandardPixmap.SP_DesktopIcon), "", window)
         fit.setToolTip("Вписать изображение в окно")
-        fit.triggered.connect(window.canvas.fit_to_window)
+        fit.triggered.connect(lambda: window.canvas.fit_to_window())
         bar.addAction(fit)
         window._ordpaint_fit_action = fit
 
@@ -104,7 +108,7 @@ def _install_document_bar(window) -> None:
     if reset is None:
         reset = QAction("100%", window)
         reset.setToolTip("Сбросить масштаб до 100%")
-        reset.triggered.connect(window.canvas.reset_view)
+        reset.triggered.connect(lambda: window.canvas.reset_view())
         bar.insertAction(fit, reset)
         window._ordpaint_reset_action = reset
 
@@ -126,16 +130,21 @@ def _install_reference_docks(window) -> None:
         colors.setMinimumWidth(220)
         colors.setMaximumWidth(285)
         wheel = colors.findChild(ColorWheel)
+        if wheel is None and colors.widget() is not None:
+            layout = colors.widget().layout()
+            if layout is not None:
+                wheel = ColorWheel(colors.widget())
+                layout.insertWidget(1, wheel)
         if wheel is not None:
             wheel.setObjectName("referenceWheel")
             wheel.setFixedSize(178, 178)
             if not getattr(wheel, "_reference_connected", False):
-                wheel.colorSelected.connect(window.canvas.set_color)
+                wheel.colorSelected.connect(window._set_color_from_canvas)
                 wheel._reference_connected = True
 
 
 def _install_top_toolbar(window) -> None:
-    toolbar = getattr(window, "toolbar", None) or getattr(window, "main_toolbar", None)
+    toolbar = window.findChild(QToolBar, "mainToolbar")
     if toolbar is None:
         return
     toolbar.setObjectName("mainToolbar")
@@ -168,7 +177,8 @@ def _install_menu_structure(window) -> None:
     desired = ["Файл", "Правка", "Вид", "Изображение", "Слой", "Справка"]
     menus = {menu.title(): menu for menu in bar.findChildren(QMenu)}
     for title in desired:
-        menus.setdefault(title, bar.addMenu(title))
+        if title not in menus:
+            menus[title] = bar.addMenu(title)
     tools_menu = menus.get("Инструменты")
     if tools_menu is not None:
         bar.removeAction(tools_menu.menuAction())
@@ -208,16 +218,8 @@ def install(window) -> None:
     _install_document_bar(window)
     _install_reference_docks(window)
 
-    try:
-        if window.canvas.document.width != 1200 or window.canvas.document.height != 800:
-            window._replace_document(window.canvas.document.__class__(1200, 800))
-    except (AttributeError, TypeError):
-        pass
-
-    try:
-        window.statusBar().showMessage("1200 × 800 px")
-    except AttributeError:
-        pass
+    document = window.canvas.document
+    window.statusBar().showMessage(f"{document.width} × {document.height} px")
 
     for dock in (
         getattr(window, "brush_presets_dock", None),
