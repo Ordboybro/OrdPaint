@@ -1,5 +1,7 @@
 # OrdPaint
 
+[![Quality](https://github.com/Ordboybro/OrdPaint/actions/workflows/tests.yml/badge.svg)](https://github.com/Ordboybro/OrdPaint/actions/workflows/tests.yml)
+
 **OrdPaint** — desktop raster graphics editor built with Python 3.12+ and PySide6 / Qt 6.
 
 The project is designed as a portfolio-grade application rather than a single-file Paint clone: document state is isolated in `core`, Qt interaction is kept in `ui`, editing operations are undoable, projects are validated and saved atomically, and quality is checked automatically with Ruff and pytest.
@@ -106,7 +108,7 @@ Requires Python 3.12+.
 python -m venv .venv
 
 # Windows
-.venv\\Scripts\\activate
+.venv\Scripts\activate
 
 # Linux/macOS
 source .venv/bin/activate
@@ -119,7 +121,7 @@ python main.py
 
 ```bash
 ruff check .
-ruff format --check .
+ruff format --check main.py ordpaint/core/document.py ordpaint/core/history.py ordpaint/core/layer_tree.py ordpaint/core/project.py tests/test_keyboard_shortcuts.py tests/test_layer_hierarchy_persistence.py tests/test_full_runtime_smoke.py
 pytest -q
 ```
 
@@ -160,10 +162,10 @@ CI runs compile checks, Ruff and the regression suite on every push and pull req
 
 OrdPaint uses a dark, compact editor layout with warm orange accents, a dedicated left tool palette, a central canvas, and right-side layers / color panels. The UI is intentionally dense enough for a graphics editor while keeping the canvas dominant.
 
-## Status
+## Project status and verification
 
-OrdPaint is portfolio-ready and maintained as a release candidate. The core editor workflow, project format, layer system, selection/transform workflow, persistence services, defensive resource limits, automated regression suite, and Windows packaging pipeline are implemented. CI/release workflows cover the remaining reproducible verification steps.\n\nSee [`docs/SHOWCASE.md`](docs/SHOWCASE.md) for a concise portfolio overview.
+OrdPaint implements the core desktop editing workflow and Windows packaging pipeline. The latest quality and packaging results are tracked in [GitHub Actions](https://github.com/Ordboybro/OrdPaint/actions); a passing run for the exact revision is required before claiming a verified release. Automated tests do not replace manual Windows visual and interaction QA.
 
-## License
+## Project resources
 
-MIT — see `LICENSE`.
+[Architecture](docs/ARCHITECTURE.md) · [Portfolio overview](docs/PORTFOLIO.md) · [Release checklist](docs/RELEASE_CHECKLIST.md) · [Security policy](SECURITY.md) · [MIT License](LICENSE)
